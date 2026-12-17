@@ -1,0 +1,153 @@
+# ===================================================================
+# Настройки job alert. Все шаблоны это регулярные выражения
+# без учёта регистра. \b означает границу слова.
+# ===================================================================
+
+# --- Компании, которые опрашиваются напрямую через их ATS ----------
+# Как найти слаг: открой страницу вакансий компании.
+#   boards.greenhouse.io/<слаг> или job-boards.greenhouse.io/<слаг>  -> ats: greenhouse
+#   jobs.lever.co/<слаг>   (jobs.eu.lever.co -> добавь eu: true)      -> ats: lever
+#   jobs.ashbyhq.com/<слаг>                                           -> ats: ashby
+# Если у компании свой сайт карьеры, нажми любую вакансию и посмотри, куда ведёт ссылка "Apply".
+# После добавления запусти:  python job_alert.py --check
+companies:
+  - { ats: greenhouse, slug: monzo, name: Monzo }            # проверено, работает
+  - { ats: greenhouse, slug: gocardless, name: GoCardless }  # проверено, работает
+  # Добавляй свои по образцу:
+  # - { ats: lever,  slug: example, name: Example Ltd }
+  # - { ats: ashby,  slug: example, name: Example Ltd }
+
+# --- Джоб-борды с официальным API ----------------------------------
+sources:
+  reed:
+    enabled: true
+    queries:
+      - "junior data analyst"
+      - "data analyst"
+      - "analytics engineer"
+      - "BI analyst"
+      - "MI analyst"
+      - "reporting analyst"
+      - "excel analyst"
+    location: "London"
+    distance_miles: 20
+    minimum_salary: 0          # 0 = не фильтровать на стороне Reed
+    results_per_query: 100
+    min_interval_minutes: 30
+  adzuna:
+    enabled: true
+    # Бесплатный лимит у Adzuna маленький, поэтому опрос редкий:
+    # 3 запроса раз в 4 часа = ~540 запросов в месяц
+    queries:
+      - "data analyst"
+      - "analytics engineer"
+      - "MI analyst"
+    location: "London"
+    max_days_old: 2
+    min_interval_minutes: 240
+
+# --- Жёсткие фильтры: не прошёл, значит не показываем -------------
+filters:
+  title_include:
+    - 'data analyst'
+    - 'analytics engineer'
+    - '\bBI\b'
+    - 'business intelligence'
+    - 'insights? analyst'
+    - 'reporting analyst'
+    - 'revenue analyst'
+    - 'commercial analyst'
+    - 'product analyst'
+    - 'marketing analyst'
+    - 'data (&|and) insights?'
+    - 'analytics (analyst|associate)'
+    - 'data analytics'
+    - '\bMI (analyst|executive|officer|specialist)\b'
+    - 'management information'
+    - 'excel (analyst|specialist|developer)'
+    - 'data (&|and) reporting'
+    - 'reporting (executive|officer|specialist)'
+  title_exclude:
+    - '\bsenior\b'
+    - '\bsr\.?\b'
+    - '\blead\b'
+    - '\bprincipal\b'
+    - '\bstaff\b'
+    - '\bhead of\b'
+    - '\bmanager\b'
+    - '\bdirector\b'
+    - '\bVP\b'
+    - '\bIII\b'
+    - '\bII\b'
+  company_exclude: []          # например ['^Some Agency$']
+  location_include:
+    - 'london'
+    - 'united kingdom'
+    - '\bUK\b'
+    - 'england'
+    - 'remote'
+    - 'hybrid'
+    - 'EMEA'
+  location_exclude:
+    - 'united states'
+    - '\bUSA?\b'
+    - 'new york'
+    - 'san francisco'
+    - 'canada'
+    - 'india'
+    - 'americas'
+  max_age_hours: 72
+
+# --- Оценка релевантности (баллы) ----------------------------------
+scoring:
+  min_score: 40                # ниже этого в Telegram не отправляется
+  max_per_run: 10              # не больше N сообщений за прогон
+  target_min_salary: 30000     # вилка с верхом ниже этой суммы получает минус
+
+  # Баллы за название. Берётся максимум из совпавших.
+  title_weights:
+    'analytics engineer': 35
+    'data analyst': 30
+    'revenue analyst': 30
+    'commercial analyst': 25
+    '\bBI\b|business intelligence': 25
+    'insights? analyst': 20
+    'product analyst': 20
+    'reporting analyst|data (&|and) reporting': 20
+    '\bMI (analyst|executive|officer|specialist)\b|management information': 25
+    'excel (analyst|specialist|developer)': 25
+    'reporting (executive|officer|specialist)': 15
+    'marketing analyst': 10
+
+  seniority_bonus:
+    '\b(junior|graduate|entry|associate|trainee|apprentice)\b': 15
+
+  # Навыки ищутся в названии и описании
+  skills:
+    SQL:        { pattern: '\bSQL\b',                weight: 10 }
+    Python:     { pattern: '\bpython\b',             weight: 8 }
+    Power BI:   { pattern: 'power ?bi',              weight: 8 }
+    dbt:        { pattern: '\bdbt\b',                weight: 10 }
+    pandas:     { pattern: '\bpandas\b',             weight: 4 }
+    Excel:      { pattern: '\bexcel\b',              weight: 3 }
+    # --- продвинутый Excel ---
+    Advanced Excel: { pattern: '(advanced|expert|strong|excellent) (ms |microsoft )?excel|excel (to an )?(advanced|expert) level', weight: 8 }
+    Power Query:    { pattern: 'power ?query',     weight: 8 }
+    Power Pivot:    { pattern: 'power ?pivot',     weight: 6 }
+    DAX:            { pattern: '\bDAX\b',          weight: 5 }
+    VBA/macros:     { pattern: '\bVBA\b|\bmacros?\b', weight: 5 }
+    Lookups:        { pattern: 'xlookup|vlookup|index[ /&-]*match', weight: 4 }
+    Pivot tables:   { pattern: 'pivot ?tables?',   weight: 4 }
+    Tableau:    { pattern: '\btableau\b',            weight: 2 }
+    Looker:     { pattern: '\blooker\b',             weight: 3 }
+    BigQuery:   { pattern: 'big ?query',             weight: 4 }
+    Snowflake:  { pattern: '\bsnowflake\b',          weight: 4 }
+    Hospitality: { pattern: 'hospitality|hotel|revenue management', weight: 8 }
+
+  # Штрафы за признаки, что позиция не junior
+  description_penalties:
+    "просят 4+ лет опыта": { pattern: '\b([4-9]|1\d)\+? ?years', weight: -20 }
+    "нужен SC/DV clearance": { pattern: '\b(SC|DV) clearance|security clearance', weight: -15 }
+
+notify_errors: true
+state_keep_days: 45
