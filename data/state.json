@@ -1,4 +1,16 @@
 {
-"last_run": {},
-"seen": {}
+"last_errors": [
+"adzuna/MI analyst",
+"adzuna/analytics engineer",
+"adzuna/data analyst"
+],
+"last_run": {
+"reed": "2026-12-17T23:23:02.596225+00:00"
+},
+"seen": {
+"reed:57687484": "2026-12-17T23:23:02.596225+00:00",
+"reed:57693040": "2026-12-17T23:23:02.596225+00:00",
+"sig:harnhamdataanalyticsrecruitment|dataanalyst": "2026-12-17T23:23:02.596225+00:00",
+"sig:livenation|businessintelligenceanalyst": "2026-12-17T23:23:02.596225+00:00"
+}
 }
